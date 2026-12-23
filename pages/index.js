@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import ScrollReveal from '../components/ScrollReveal';
 import {
@@ -11,182 +11,302 @@ import {
 
 const STAGES = [
   {
-    label: 'Stage 01',
-    title: 'Image Preprocessing',
+    step: '01',
+    title: 'Image Preprocessing & ROI',
     description:
-      'Every incoming product image is validated, resized, and normalized. Noise is reduced and contrast enhanced, so the network sees a consistent, clean signal regardless of camera or lighting conditions.',
-    tags: ['Validation', 'Resize & Normalize', 'Noise Reduction', 'Contrast Enhancement'],
+      'Every product image is validated for blur and lighting, normalized to 224×224 RGB, and isolated with YOLOv8 Nano bounding-box cropping so background noise never hurts accuracy.',
+    tags: ['Blur Check', 'YOLOv8 ROI', 'Normalization'],
     Visual: PreprocessingVisual,
   },
   {
-    label: 'Stage 02',
-    title: 'Feature Extraction',
+    step: '02',
+    title: 'Deep Feature Extraction',
     description:
-      'The system studies texture, edges, shape, and pattern — building a deep feature map of the product surface that later stages use to spot anything that deviates from a healthy part.',
-    tags: ['Texture Analysis', 'Edge Detection', 'Shape Analysis', 'Pattern Recognition'],
+      'Multi-scale embeddings are extracted from ResNet18 layers 1–3 and subsampled into compact 100-D patch vectors capturing texture, edges, and fine structural patterns.',
+    tags: ['ResNet18', 'Multi-Scale', 'Patch Vectors'],
     Visual: FeatureExtractionVisual,
   },
   {
-    label: 'Stage 03',
-    title: 'Defect Detection',
+    step: '03',
+    title: 'Anomaly Detection & Heatmaps',
     description:
-      'Anomaly detection and object localization pinpoint exactly where a defect sits on the product, generating a bounding region and a heatmap of the affected area.',
-    tags: ['Anomaly Detection', 'Object Detection', 'Segmentation', 'Heatmap Generation'],
+      'Unsupervised PaDiM scores each pixel with Mahalanobis distance against normal training distributions — generating an instant JET heatmap overlaid directly on the defect.',
+    tags: ['PaDiM', 'Mahalanobis', 'Heatmap'],
     Visual: DetectionVisual,
   },
   {
-    label: 'Stage 04',
-    title: 'Classification & Severity',
+    step: '04',
+    title: 'Classification & Severity Score',
     description:
-      'Each defect is classified by type and scored for severity — weighing size, location, defect category, and detection confidence into a single, actionable number.',
-    tags: ['Defect Type', 'Severity Scoring', 'Confidence Score', 'Root Cause Mapping'],
+      'Flagged defects are classified into granular subtypes (crack, scratch, hole, contamination) and assigned a 0–100 severity score combining size, location, type, and confidence.',
+    tags: ['Subtype AI', '0–100 Severity', 'Confidence'],
     Visual: SeverityVisual,
   },
   {
-    label: 'Stage 05',
-    title: 'Quality Decision',
+    step: '05',
+    title: 'Quality Decision & Audit Trail',
     description:
-      'The platform issues a clear pass or reject decision, with rework recommendations and escalation workflows routed automatically to the right role.',
-    tags: ['Pass / Fail', 'Auto-Approval', 'Rework Recommendation', 'Escalation Workflow'],
+      'Outputs a clear Pass or Reject verdict, recommended corrective action, persisted escalation workflows for admins, and one-click downloadable PDF inspection reports.',
+    tags: ['Pass / Reject', 'Escalations', 'PDF Report'],
     Visual: DecisionVisual,
+  },
+];
+
+const QUICK_STEPS = [
+  {
+    num: '1',
+    title: 'Upload a Product Photo',
+    desc: 'Pick one of 15 MVTec AD categories or choose Auto-Detect, then drop any image.',
+  },
+  {
+    num: '2',
+    title: 'Inspect the AI Breakdown',
+    desc: 'View original image, YOLO crop, anomaly heatmap, severity score, and confidence.',
+  },
+  {
+    num: '3',
+    title: 'Export & Track Quality',
+    desc: 'Download PDF/CSV reports, monitor line health, and resolve escalations from one console.',
   },
 ];
 
 export default function Landing() {
   const router = useRouter();
-  const sectionRefs = useRef([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = Number(entry.target.dataset.index);
-            setActiveIndex(idx);
-          }
-        });
-      },
-      { threshold: 0.5 }
-    );
-    sectionRefs.current.forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
-  const totalRailPoints = STAGES.length + 2; // hero + stages + CTA
 
   return (
-    <div className="bg-graphite font-body text-ink">
-      {/* Progress rail */}
-      <div className="hidden md:flex fixed right-6 top-1/2 -translate-y-1/2 z-20 flex-col gap-3">
-        {Array.from({ length: totalRailPoints }).map((_, i) => (
-          <div
-            key={i}
-            className={`w-2 h-2 rounded-full transition-all duration-300 ${
-              i === activeIndex ? 'bg-signal scale-150' : 'bg-gridline'
-            }`}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen bg-obsidian text-ink font-body overflow-x-hidden">
+      {/* Top sticky navigation bar */}
+      <header className="sticky top-0 z-40 h-16 bg-obsidian/85 backdrop-blur-md border-b border-borderline px-4 sm:px-8 flex items-center justify-between">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm text-[#041016] bg-gradient-to-br from-cyan-accent to-emerald-ok shadow-glowCyan">
+            V
+          </div>
+          <div className="leading-none">
+            <span className="text-sm font-semibold tracking-tight text-ink block">
+              VisionInspect AI
+            </span>
+            <span className="text-[11px] text-muted mt-0.5 block">
+              by Ragul R V
+            </span>
+          </div>
+        </Link>
 
-      {/* Hero */}
-      <section
-        ref={(el) => (sectionRefs.current[0] = el)}
-        data-index={0}
-        className="hero-grid-parallax bg-blueprint bg-grid min-h-screen flex flex-col items-center justify-center px-6 text-center relative overflow-hidden"
-      >
-        <span className="text-xs tracking-[0.3em] text-muted font-mono uppercase mb-6">
-          Infosys Springboard · VisionInspect AI
-        </span>
-        <h1 className="font-display font-bold text-4xl md:text-6xl leading-tight max-w-3xl">
-          See every defect,
-          <br />
-          before it leaves the line.
-        </h1>
-        <p className="text-muted mt-6 max-w-xl text-sm md:text-base">
-          An AI-powered quality inspection platform that turns raw product
-          images into precise defect detections, severity scores, and
-          pass/fail decisions — in seconds.
-        </p>
-        <div className="mt-10 flex flex-col items-center gap-2 text-muted">
-          <span className="text-xs font-mono uppercase tracking-widest">Scroll to see how it works</span>
-          <div className="w-px h-10 bg-gradient-to-b from-signal to-transparent animate-pulse" />
+        <nav className="hidden md:flex items-center gap-6 text-sm text-subtle">
+          <a href="#how-it-works" className="hover:text-ink transition-colors">
+            How it works
+          </a>
+          <a href="#pipeline" className="hover:text-ink transition-colors">
+            AI Pipeline
+          </a>
+          <a href="#capabilities" className="hover:text-ink transition-colors">
+            Capabilities
+          </a>
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <Link href="/login" className="vi-btn-secondary text-xs px-3.5 py-2">
+            Sign In
+          </Link>
+          <button
+            onClick={() => router.push('/login')}
+            className="vi-btn-primary text-xs px-3.5 py-2"
+          >
+            Open Console
+          </button>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative bg-subtleGrid bg-grid border-b border-borderline">
+        <div className="absolute inset-0 bg-radialGlow pointer-events-none" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-8 py-20 sm:py-28 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/10 px-3.5 py-1 text-xs font-medium text-cyan-bright mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-ok" />
+            15 MVTec AD Categories · YOLOv8 + PaDiM + ResNet18
+          </div>
+
+          <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.08] max-w-4xl mx-auto">
+            See every manufacturing defect{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-bright via-cyan-accent to-emerald-bright">
+              before it leaves the line.
+            </span>
+          </h1>
+
+          <p className="text-subtle mt-6 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed">
+            An end-to-end computer vision quality inspection platform built by{' '}
+            <span className="text-ink font-medium">Ragul R V</span>. Detect anomalies,
+            localize defects with heatmaps, score severity, and export audit-ready
+            PDF reports in milliseconds.
+          </p>
+
+          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              onClick={() => router.push('/login')}
+              className="vi-btn-primary px-7 py-3 text-sm shadow-glowCyan w-full sm:w-auto"
+            >
+              Launch Inspection Console
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-4 h-4">
+                <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <a
+              href="#pipeline"
+              className="vi-btn-secondary px-7 py-3 text-sm w-full sm:w-auto"
+            >
+              Explore 5-Stage Pipeline
+            </a>
+          </div>
+
+          {/* Highlight metrics bar */}
+          <div className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
+            {[
+              { label: 'MVTec Categories', value: '15 / 15', accent: 'text-ink' },
+              { label: 'Avg AUROC', value: '99.3%', accent: 'text-emerald-bright' },
+              { label: 'CPU Latency', value: '< 415 ms', accent: 'text-cyan-bright' },
+              { label: 'Export Formats', value: 'PDF & CSV', accent: 'text-amber-warn' },
+            ].map((m) => (
+              <div key={m.label} className="vi-card p-4 text-left">
+                <p className="text-xs text-muted">{m.label}</p>
+                <p className={`text-xl sm:text-2xl font-semibold tabular-nums mt-1 ${m.accent}`}>
+                  {m.value}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Pipeline stages */}
-      {STAGES.map((stage, i) => {
-        const { Visual } = stage;
-        const reversed = i % 2 === 1;
-        return (
-          <section
-            key={stage.title}
-            ref={(el) => (sectionRefs.current[i + 1] = el)}
-            data-index={i + 1}
-            className="min-h-screen flex items-center px-6 md:px-16 py-20"
-          >
-            <div
-              className={`max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center ${
-                reversed ? 'md:[direction:rtl]' : ''
-              }`}
-            >
-              <div className={reversed ? 'md:[direction:ltr]' : ''}>
-                <ScrollReveal>
-                  <span className="text-xs font-mono uppercase tracking-[0.2em] text-signal">
-                    {stage.label}
-                  </span>
-                  <h2 className="font-display text-3xl md:text-4xl mt-3 mb-4">
-                    {stage.title}
-                  </h2>
-                  <p className="text-muted text-sm md:text-base leading-relaxed mb-6">
-                    {stage.description}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {stage.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-xs font-mono border border-gridline px-2 py-1 text-muted"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </ScrollReveal>
-              </div>
-              <div className={reversed ? 'md:[direction:ltr]' : ''}>
-                <ScrollReveal delay={150}>
-                  <div className="bg-panel border border-gridline p-8 aspect-square max-w-sm mx-auto">
-                    <Visual />
-                  </div>
-                </ScrollReveal>
-              </div>
-            </div>
-          </section>
-        );
-      })}
-
-      {/* CTA */}
-      <section
-        ref={(el) => (sectionRefs.current[STAGES.length + 1] = el)}
-        data-index={STAGES.length + 1}
-        className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-blueprint bg-grid"
-      >
-        <ScrollReveal>
-          <h2 className="font-display text-3xl md:text-5xl mb-4">
-            Ready to run an inspection?
-          </h2>
-          <p className="text-muted mb-10 max-w-lg mx-auto text-sm md:text-base">
-            Sign in as a Quality Engineer to inspect product images, or as a
-            Factory Supervisor to monitor production-wide quality.
+      {/* Quick 3-step overview */}
+      <section id="how-it-works" className="max-w-6xl mx-auto px-4 sm:px-8 py-20 border-b border-borderline">
+        <div className="max-w-xl mb-10">
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-cyan-bright">
+            Simple Workflow
           </p>
-          <button
-            onClick={() => router.push('/login')}
-            className="bg-signal text-graphite font-display font-semibold px-8 py-3 hover:bg-signal/90 transition-colors"
-          >
-            Enter Inspection Console
-          </button>
-        </ScrollReveal>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">
+            From raw image to quality decision in 3 steps
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {QUICK_STEPS.map((step) => (
+            <div key={step.num} className="vi-card-hover p-6">
+              <div className="w-8 h-8 rounded-lg bg-cyan-accent/15 border border-cyan-accent/30 text-cyan-bright font-mono text-sm font-semibold flex items-center justify-center mb-4">
+                {step.num}
+              </div>
+              <h3 className="text-base font-semibold text-ink">{step.title}</h3>
+              <p className="text-sm text-subtle mt-2 leading-relaxed">{step.desc}</p>
+            </div>
+          ))}
+        </div>
       </section>
+
+      {/* 5-Stage AI Pipeline */}
+      <section id="pipeline" className="max-w-6xl mx-auto px-4 sm:px-8 py-20 space-y-12">
+        <div className="max-w-2xl">
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-cyan-bright">
+            AI Architecture
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">
+            Five-stage industrial inspection pipeline
+          </h2>
+          <p className="text-sm sm:text-base text-subtle mt-2">
+            Every uploaded image moves through a deterministic sequence combining
+            object localization, unsupervised anomaly detection, and severity scoring.
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          {STAGES.map((stage, i) => {
+            const { Visual } = stage;
+            const reversed = i % 2 === 1;
+            return (
+              <ScrollReveal key={stage.step} delay={i * 40}>
+                <div className="vi-card p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                  <div className={`md:col-span-7 ${reversed ? 'md:order-2' : ''}`}>
+                    <span className="inline-flex items-center gap-2 text-xs font-mono text-cyan-bright bg-cyan-accent/10 border border-cyan-accent/25 px-2.5 py-1 rounded-full">
+                      STAGE {stage.step}
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-semibold text-ink mt-4">
+                      {stage.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-subtle mt-3 leading-relaxed">
+                      {stage.description}
+                    </p>
+                    <div className="flex flex-wrap gap-2 mt-5">
+                      {stage.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-xs font-mono px-2.5 py-1 rounded-md bg-elevated border border-borderline text-subtle"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={`md:col-span-5 ${reversed ? 'md:order-1' : ''}`}>
+                    <div className="rounded-xl bg-obsidian border border-borderline p-5 aspect-square max-w-[260px] mx-auto">
+                      <Visual />
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Capabilities / Roles */}
+      <section id="capabilities" className="border-t border-borderline bg-sidebar/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-20">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            <div className="vi-card p-6 sm:p-8">
+              <span className="vi-badge border-emerald-ok/40 text-emerald-bright bg-emerald-ok/10">
+                Quality Engineer Mode
+              </span>
+              <h3 className="text-xl font-semibold mt-4">Fast single-part inspection</h3>
+              <p className="text-sm text-subtle mt-2 leading-relaxed">
+                Upload images with drag-and-drop, inspect heatmaps and YOLO crops
+                side-by-side, and download individual PDF inspection reports.
+              </p>
+            </div>
+            <div className="vi-card p-6 sm:p-8">
+              <span className="vi-badge border-amber-warn/40 text-amber-warn bg-amber-warn/10">
+                Admin · Supervisor Mode
+              </span>
+              <h3 className="text-xl font-semibold mt-4">Full plant control & user management</h3>
+              <p className="text-sm text-subtle mt-2 leading-relaxed">
+                Monitor defect rates across all categories, manage escalation queues
+                with persisted decisions, manage team accounts, and update your own
+                admin credentials inside Settings.
+              </p>
+            </div>
+          </div>
+
+          <div className="vi-card p-8 sm:p-12 text-center relative overflow-hidden">
+            <div className="absolute inset-0 bg-radialGlow pointer-events-none" />
+            <div className="relative">
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">
+                Ready to inspect your first product?
+              </h2>
+              <p className="text-subtle mt-3 max-w-lg mx-auto text-sm sm:text-base">
+                Sign in to access the live inspection console, analytics dashboard,
+                and admin controls.
+              </p>
+              <button
+                onClick={() => router.push('/login')}
+                className="vi-btn-primary mt-7 px-8 py-3 shadow-glowCyan"
+              >
+                Enter VisionInspect Console →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-borderline px-4 sm:px-8 py-6 text-center text-xs text-muted">
+        VisionInspect AI · Built & maintained by{' '}
+        <span className="text-subtle font-medium">Ragul R V</span> · Industrial Computer Vision Platform
+      </footer>
     </div>
   );
 }

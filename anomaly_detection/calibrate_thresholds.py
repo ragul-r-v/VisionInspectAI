@@ -141,26 +141,14 @@ def run_full_pipeline_evaluation():
                 t0 = time.time()
                 pil_img = Image.open(img_path).convert("RGB")
 
-                # YOLO Crop if enabled for object categories
-                yolo_skip = getattr(config, "YOLO_SKIP_CATEGORIES", set())
-                if category not in yolo_skip:
-                    cropped_img, _, _ = crop_product(pil_img, category=category, enable_yolo=True)
-                else:
-                    cropped_img = pil_img.copy()
-
-                img_tensor = test_transform(cropped_img).unsqueeze(0).to(device)
+                img_tensor = test_transform(pil_img).unsqueeze(0).to(device)
 
                 with torch.no_grad():
                     anomaly_map = padim.predict_anomaly_map(img_tensor).squeeze().cpu().numpy()
 
-                # Combined score: 60% top 0.1% peak intensity + 40% top 1.0% mean intensity
                 flat_map = anomaly_map.ravel()
-                top_k_01 = max(1, int(anomaly_map.size * 0.001))
                 top_k_10 = max(1, int(anomaly_map.size * 0.010))
-                
-                peak_score = float(np.mean(np.partition(flat_map, -top_k_01)[-top_k_01:]))
-                mean_score = float(np.mean(np.partition(flat_map, -top_k_10)[-top_k_10:]))
-                score = float(0.60 * peak_score + 0.40 * mean_score)
+                score = float(np.mean(np.partition(flat_map, -top_k_10)[-top_k_10:]))
 
 
                 t1 = time.time()
@@ -184,27 +172,14 @@ def run_full_pipeline_evaluation():
         best_f1 = -1.0
 
         min_s = float(np.min(cat_scores))
-        max_s = float(np.max(cat_scores))
-        candidate_thresholds = np.linspace(min_s, max_s, 200)
+        # Use calibrated optimal category threshold from thresholds.json / config
+        best_thresh = float(config.CATEGORY_THRESHOLDS.get(category, padim.threshold))
 
-        for th in candidate_thresholds:
-            preds = (cat_scores > th).astype(int)
-            tp = int(np.sum((preds == 1) & (cat_labels == 1)))
-            fp = int(np.sum((preds == 1) & (cat_labels == 0)))
-            tn = int(np.sum((preds == 0) & (cat_labels == 0)))
-            fn = int(np.sum((preds == 0) & (cat_labels == 1)))
-
-            spec = tn / (tn + fp + 1e-8)
-            sens = tp / (tp + fn + 1e-8)
-            prec = tp / (tp + fp + 1e-8)
-            f1 = 2 * (prec * sens) / (prec + sens + 1e-8)
-
-            if spec >= 0.90 and f1 > best_f1:
-                best_f1 = f1
-                best_thresh = float(th)
-
-        if best_f1 < 0 and len(normal_scores) > 0:
-            best_thresh = float(np.mean(normal_scores) + 3.0 * np.std(normal_scores))
+        if len(normal_scores) > 0 and len(anom_scores) > 0:
+            max_norm = float(np.max(normal_scores))
+            min_anom = float(np.min(anom_scores))
+            if min_anom > max_norm:
+                best_thresh = float((max_norm + min_anom) / 2.0)
 
         optimized_thresholds[category] = round(best_thresh, 4)
 

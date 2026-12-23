@@ -9,12 +9,12 @@
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)]()
 [![Precision](https://img.shields.io/badge/Precision-100%25_Benchmark-brightgreen.svg)]()
 
-> **Infosys Springboard Internship Program (2 Months)**  
-> **Lead Computer Vision & Model Training Engineer**: [Ragul R V](https://github.com/GKSJ-Deepvision/VisionInspectAI/tree/RagulRV)  
-> **Repository**: [`GKSJ-Deepvision/VisionInspectAI`](https://github.com/GKSJ-Deepvision/VisionInspectAI)  
-> **Branch**: `RagulRV`
+> **Built by**: Ragul R V — Computer Vision & Full-Stack Engineer  
+> **Project Type**: Solo Portfolio Build (Industrial AI & Computer Vision)  
+> **Stack**: FastAPI · PyTorch · YOLOv8 · PaDiM · ResNet18 · Next.js 14 · SQLite · Docker
 
 ---
+
 
 ## 📌 Executive Summary
 
@@ -292,11 +292,10 @@ VisionInspectAI/
 - **Node.js 18+** & `npm`
 - **Git**
 
-### 2. Clone Repository & Setup Branch
+### 2. Clone Repository
 ```bash
-git clone https://github.com/GKSJ-Deepvision/VisionInspectAI.git
+git clone https://github.com/<your-github-username>/VisionInspectAI.git
 cd VisionInspectAI
-git checkout RagulRV
 ```
 
 ### 3. Install Backend Dependencies
@@ -373,7 +372,7 @@ VisionInspect AI is architected for cloud-native deployment across premier cloud
 ```
 
 1. **Frontend (Vercel)**:
-   - Connect GitHub repository `GKSJ-Deepvision/VisionInspectAI` (branch: `RagulRV`).
+   - Connect your personal GitHub repository `<your-github-username>/VisionInspectAI` (`main` branch).
    - Set Root Directory to `./`.
    - Set Environment Variable: `NEXT_PUBLIC_API_URL=https://your-backend-api.onrender.com`.
 
@@ -383,6 +382,39 @@ VisionInspect AI is architected for cloud-native deployment across premier cloud
 
 3. **Database (Supabase / Render PostgreSQL & MongoDB Atlas)**:
    - Execute `DataBase/postgresql_database_schema.sql` to initialize tables and default user accounts.
+
+---
+
+## 🧪 Automated Testing & Code Quality
+
+The repository includes test suites and code formatting configurations for production readiness:
+
+### Python Unit & API Integration Tests
+Run tests with `pytest`:
+```bash
+# Run all tests
+python -m pytest tests/
+
+# Run with coverage report
+python -m pytest --cov=backend --cov=anomaly_detection tests/
+```
+
+Included Test Suites:
+- `tests/test_auth.py`: Tests Quality Engineer auto-registration, Supervisor authentication, password validation, and RBAC endpoint guards.
+- `tests/test_api.py`: Tests analytics endpoints, supervisor workflow stubs (`/supervisor/workflows`), and rework approval endpoints.
+
+### Code Quality & Formatting
+- **Python**: Configured with `ruff` and `black` (configured in `pyproject.toml`).
+  ```bash
+  # Check linting
+  ruff check backend/
+  # Format code
+  black backend/
+  ```
+- **JavaScript / React**: Configured with `.prettierrc`.
+  ```bash
+  npx prettier --check "pages/**/*.js" "components/**/*.js"
+  ```
 
 ---
 
@@ -397,8 +429,7 @@ All documentation deliverables have been compiled and generated as official Word
 
 ---
 
-## 👨‍💻 Project Team & Acknowledgments
+## 👨‍💻 Author
 
-- **Lead Computer Vision & Model Training Engineer**: Ragul R V
-- **Project Program**: Infosys Springboard 2-Month Internship
-- **Industry Mentor & Reviewers**: Infosys Quality Assurance & AI/ML Practice Teams
+- **Creator & Maintainer**: Ragul R V — Computer Vision & Full-Stack Engineer
+- **Focus**: End-to-End Industrial AI, Anomaly Detection, Full-Stack Console & Deployment

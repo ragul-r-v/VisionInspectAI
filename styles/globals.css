@@ -1,60 +1,112 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html, body {
-  background-color: #0F1115;
-  color: #E8EAED;
+@layer base {
+  html,
+  body {
+    background-color: #090B0F;
+    color: #F1F5F9;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: #1F2633;
+  }
+
+  /* Custom sleek scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #090B0F;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1F2633;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2B3547;
+  }
 }
 
-.corner-mark {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-color: #8B93A1;
+@layer components {
+  .vi-card {
+    @apply bg-card border border-borderline rounded-xl shadow-panel;
+  }
+  .vi-card-hover {
+    @apply vi-card transition-all duration-200 hover:border-borderhi hover:bg-elevated/80;
+  }
+  .vi-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-accent text-[#041016] font-semibold text-sm px-4 py-2 transition-all duration-150 hover:bg-cyan-bright active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+  .vi-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-elevated border border-borderline text-ink font-medium text-sm px-3.5 py-2 transition-all duration-150 hover:border-borderhi hover:bg-borderline/60 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+  .vi-input {
+    @apply w-full rounded-lg bg-obsidian border border-borderline px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent/40 transition-colors;
+  }
+  .vi-label {
+    @apply block text-xs font-medium text-subtle mb-1.5;
+  }
+  .vi-badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium border whitespace-nowrap;
+  }
 }
 
+/* Landing page animated visuals */
 @keyframes scanLine {
-  0% { transform: translateY(0); opacity: 0.9; }
-  100% { transform: translateY(174px); opacity: 0.9; }
+  0% { transform: translateY(0); opacity: 0.95; }
+  100% { transform: translateY(168px); opacity: 0.95; }
 }
 .scan-line {
-  animation: scanLine 2.2s ease-in-out infinite alternate;
+  animation: scanLine 2.4s ease-in-out infinite alternate;
 }
 
 @keyframes drawIn {
   to { stroke-dashoffset: 0; }
 }
 .draw-in {
-  stroke-dasharray: 400;
-  stroke-dashoffset: 400;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
   animation: drawIn 1.4s ease-out forwards;
 }
 
 @keyframes pulseDot {
-  0%, 100% { r: 3; opacity: 1; }
-  50% { r: 7; opacity: 0.4; }
+  0%, 100% { r: 4; opacity: 1; }
+  50% { r: 9; opacity: 0.3; }
 }
 .pulse-dot {
-  animation: pulseDot 1.6s ease-in-out infinite;
+  animation: pulseDot 1.8s ease-in-out infinite;
 }
 
 @keyframes gaugeFill {
-  to { stroke-dashoffset: 62; }
+  to { stroke-dashoffset: 68; }
 }
 .gauge-fill {
-  animation: gaugeFill 1.6s ease-out forwards;
+  animation: gaugeFill 1.5s ease-out forwards;
 }
 
 @keyframes checkDraw {
   to { stroke-dashoffset: 0; }
 }
 .check-draw {
-  animation: checkDraw 0.8s ease-out 0.3s forwards;
+  animation: checkDraw 0.8s ease-out 0.25s forwards;
 }
 
-.hero-grid-parallax {
-  background-attachment: fixed;
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeInUp 0.25s ease-out both;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

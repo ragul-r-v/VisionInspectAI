@@ -5,8 +5,13 @@ import torch
 # Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Default MVTec dataset directory
-DEFAULT_DATASET_DIR = Path("E:/Infosys Internship - 2 months/mvtec_anomaly_detection")
+# Default MVTec dataset directory (sibling to repo folder if present, else ./mvtec_anomaly_detection)
+_SIBLING_DATASET_DIR = BASE_DIR.parent.parent / "mvtec_anomaly_detection"
+DEFAULT_DATASET_DIR = (
+    _SIBLING_DATASET_DIR
+    if _SIBLING_DATASET_DIR.exists()
+    else BASE_DIR / "mvtec_anomaly_detection"
+)
 
 # If running elsewhere or if configured, allow environment variable override
 DATASET_DIR = Path(os.getenv("MVTEC_DATASET_DIR", str(DEFAULT_DATASET_DIR)))

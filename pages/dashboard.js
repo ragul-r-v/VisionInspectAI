@@ -1,207 +1,164 @@
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
-import UploadPanel from '../components/UploadPanel';
-import InspectionResult from '../components/InspectionResult';
-import InspectionTable from '../components/InspectionTable';
+import Link from 'next/link';
 import DefectBreakdown from '../components/DefectBreakdown';
 import SupervisorOverview from '../components/SupervisorOverview';
-import Toast from '../components/Toast';
-import {
-  runInspection,
-  getInspectionHistory,
-  getAnalytics,
-} from '../lib/api';
+import { getInspectionHistory, getAnalytics } from '../lib/api';
+
+function StatCard({ label, value, color = 'text-ink', hint }) {
+  return (
+    <div className="vi-card p-5">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className={`text-2xl sm:text-3xl font-semibold tabular-nums mt-1.5 ${color}`}>
+        {value ?? '—'}
+      </p>
+      {hint && <p className="text-[11px] text-muted mt-1">{hint}</p>}
+    </div>
+  );
+}
+
+function EngineerOverview({ analytics, rows }) {
+  const total = analytics?.total_images ?? 0;
+  const passed = analytics?.normal_count ?? 0;
+  const rejected = analytics?.defect_count ?? 0;
+  const rate = total > 0 ? ((passed / total) * 100).toFixed(1) : '0.0';
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label="Inspections Run" value={total} hint="Your total checks" />
+        <StatCard label="Passed" value={passed} color="text-emerald-bright" hint="Within threshold" />
+        <StatCard label="Rejected" value={rejected} color="text-coral-bright" hint="Defects detected" />
+        <StatCard label="Pass Rate" value={`${rate}%`} color="text-cyan-bright" hint="Personal yield" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 vi-card p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div className="absolute inset-0 bg-radialGlow pointer-events-none" />
+          <div className="relative">
+            <span className="vi-badge border-cyan-accent/30 text-cyan-bright bg-cyan-accent/10">
+              Quick Action
+            </span>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight mt-3">
+              Run a new defect inspection
+            </h2>
+            <p className="text-sm text-subtle mt-2 max-w-lg leading-relaxed">
+              Pick one of 15 MVTec AD categories (or Auto-Detect), upload a product
+              photo, and get heatmaps, severity scores, and an exportable PDF report.
+            </p>
+          </div>
+          <div className="relative flex flex-wrap gap-3">
+            <Link href="/inspection" className="vi-btn-primary px-6 py-2.5">
+              Open Inspection Console →
+            </Link>
+            <Link href="/reports" className="vi-btn-secondary px-5 py-2.5">
+              View Past Reports
+            </Link>
+          </div>
+        </div>
+
+        <DefectBreakdown rows={rows} />
+      </div>
+
+      {rows.length > 0 && (
+        <div className="vi-card overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-borderline">
+            <h2 className="text-base font-semibold text-ink">Recent Inspections</h2>
+            <Link href="/reports" className="text-xs text-cyan-bright hover:underline">
+              View all →
+            </Link>
+          </div>
+          <div className="divide-y divide-borderline">
+            {rows.slice(0, 6).map((row) => (
+              <div
+                key={row.inspectionId}
+                className="flex items-center justify-between gap-3 px-6 py-3 text-sm"
+              >
+                <span className="text-ink truncate max-w-[200px]" title={row.fileName}>
+                  {row.fileName}
+                </span>
+                <span className="text-muted font-mono text-xs capitalize">
+                  {row.productCategory}
+                </span>
+                <span
+                  className={`vi-badge font-mono text-[10px] ${
+                    row.decision === 'Pass'
+                      ? 'border-emerald-ok/40 text-emerald-bright bg-emerald-ok/10'
+                      : 'border-coral-alert/40 text-coral-bright bg-coral-alert/10'
+                  }`}
+                >
+                  {row.decision}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Dashboard() {
-  const router = useRouter();
   const [role, setRole] = useState(null);
+  const [username, setUsername] = useState('');
   const [rows, setRows] = useState([]);
   const [analytics, setAnalytics] = useState(null);
-  const [file, setFile] = useState(null);
-
-  const [selectedCategory, setSelectedCategory] = useState('bottle');
-
-  const [preview, setPreview] = useState(null);
-  const [fileName, setFileName] = useState('');
-  const [latestResult, setLatestResult] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('vi_token');
-    if (!token) {
-      router.replace('/login');
-      return;
-    }
     setRole(localStorage.getItem('vi_role') || 'quality_engineer');
-  }, [router]);
+    setUsername(localStorage.getItem('vi_username') || '');
+  }, []);
 
   useEffect(() => {
-  if (!role) return;
-
-  loadDashboardData();
-}, [role]);
-
-  async function loadDashboardData() {
-  try {
-    const [history, analyticsData] = await Promise.all([
-      getInspectionHistory(),
-      getAnalytics(),
-    ]);
-
-    setRows(
-      history.map((item) => ({
-        inspectionId: item.id,
-        fileName: item.image_name,
-        productCategory: item.category,
-        prediction: item.defect,
-        confidence: (() => {
-          const value = Number(item.confidence ?? 0);
-          return Math.round(value <= 1 ? value * 100 : value);
-        })(),
-        severityScore: item.severity_score,
-        severityLevel: item.severity_level,
-        decision: item.result === 'PASS' ? 'Pass' : 'Reject',
-        anomalyScore: item.anomaly_score,
-        threshold: item.threshold,
-        recommendedAction: item.recommended_action,
-        classProbabilities: item.class_probabilities,
-        severityBreakdown: item.severity_breakdown,
-        qualityReport: item.quality_report,
-        processingTime: item.processing_time_ms,
-      }))
-    );
-
-    setAnalytics(analyticsData);
-  } catch (error) {
-    console.error('Failed to load dashboard data:', error);
-  }
-}
-
-  function handleFileChange(selectedFile, previewUrl) {
-    setFile(selectedFile);
-    setFileName(selectedFile.name);
-    setPreview(previewUrl);
-    setLatestResult(null);
-  }
-
-  async function handleRun() {
-  if (!file) return;
-
-  setIsLoading(true);
-
-  try {
-    const result = await runInspection(file, selectedCategory);
-    setLatestResult(result);
-
-    // Refresh both history and analytics after inspection
-    await loadDashboardData();
-
-    if (result.severityLevel === 'Critical') {
-      setToast({
-        message: `Critical defect detected — ${result.prediction} (severity ${result.severityScore})`,
-        level: 'critical',
-      });
-    } else if (result.decision === 'Pass') {
-      setToast({
-        message: `Inspection passed — ${result.prediction || 'no defect'}`,
-        level: 'ok',
-      });
+    if (!role || role === 'factory_supervisor') return;
+    async function load() {
+      try {
+        const [history, analyticsData] = await Promise.all([
+          getInspectionHistory(),
+          getAnalytics(),
+        ]);
+        setRows(
+          history.map((item) => ({
+            inspectionId: item.id,
+            fileName: item.image_name,
+            productCategory: item.category,
+            prediction: item.defect,
+            decision: item.result === 'PASS' ? 'Pass' : 'Reject',
+          }))
+        );
+        setAnalytics(analyticsData);
+      } catch (err) {
+        console.error('Failed to load dashboard data:', err);
+      }
     }
-  } catch (err) {
-    console.error('Inspection failed:', err);
-  } finally {
-    setIsLoading(false);
-  }
-}
-
-  function handleLogout() {
-    localStorage.removeItem('vi_token');
-    localStorage.removeItem('vi_role');
-    router.push('/login');
-  }
+    load();
+  }, [role]);
 
   if (!role) return null;
-
   const isSupervisor = role === 'factory_supervisor';
 
   return (
-    <div className="min-h-screen bg-graphite bg-blueprint bg-grid font-body">
-      <header className="border-b border-gridline">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-          <div>
-            <span className="text-xs tracking-[0.2em] text-muted font-mono uppercase">
-              VisionInspect AI
-            </span>
-            <h1 className="font-display text-xl text-ink">
-              {isSupervisor ? 'Production Overview' : 'Inspection Console'}
-            </h1>
-            <p className="text-xs text-muted mt-1 font-body">
-              {isSupervisor
-                ? 'Plant-wide quality monitoring and escalation review'
-                : 'Run and log defect inspections on incoming product images'}
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-xs font-mono text-muted uppercase border border-gridline px-2 py-1">
-              {isSupervisor ? 'Factory Supervisor' : 'Quality Engineer'}
-            </span>
-            <button
-              onClick={handleLogout}
-              className="text-xs font-mono border border-gridline px-3 py-1.5 text-muted hover:border-signal hover:text-ink transition-colors"
-            >
-              Sign Out
-            </button>
-          </div>
+    <main className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-mono uppercase tracking-[0.16em] text-cyan-bright">
+            {isSupervisor ? 'Admin · Plant Overview' : 'Quality Engineer Console'}
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
+            {isSupervisor ? 'Welcome back, Ragul' : 'Your Inspection Dashboard'}
+          </h1>
+          <p className="text-sm text-subtle mt-1">
+            {isSupervisor
+              ? 'Monitor production quality, review escalations, and jump to any tool.'
+              : `Signed in as ${username || 'engineer'} — track your runs and launch inspections.`}
+          </p>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-6xl mx-auto px-6 py-8 space-y-6">
-        {isSupervisor ? (
-          <SupervisorOverview />
-        ) : (
-          <>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="bg-panel border border-gridline p-4">
-                <p className="text-xs font-mono text-muted uppercase">Inspections Run</p>
-                <p className="font-display text-2xl text-ink mt-1">{analytics?.total_images ?? 0}</p>
-              </div>
-              <div className="bg-panel border border-gridline p-4">
-                <p className="text-xs font-mono text-muted uppercase">Passed</p>
-                <p className="font-display text-2xl text-ok mt-1">
-                  {analytics?.normal_count ?? 0}
-                </p>
-              </div>
-              <div className="bg-panel border border-gridline p-4">
-                <p className="text-xs font-mono text-muted uppercase">Rejected</p>
-                <p className="font-display text-2xl text-signal mt-1">
-                  {analytics?.defect_count ?? 0}
-                </p>
-              </div>
-            </div>
-
-            <UploadPanel
-                onFileChange={handleFileChange}
-                onRun={handleRun}
-                onCategoryChange={setSelectedCategory}
-                selectedCategory={selectedCategory}
-                isLoading={isLoading}
-                hasFile={!!file}
-            />
-
-            <InspectionResult preview={preview} result={latestResult} isLoading={isLoading} />
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2">
-                <InspectionTable rows={rows} />
-              </div>
-              <DefectBreakdown rows={rows} />
-            </div>
-          </>
-        )}
-      </main>
-
-      {toast && <Toast message={toast.message} level={toast.level} onDismiss={() => setToast(null)} />}
-    </div>
+      {isSupervisor ? (
+        <SupervisorOverview />
+      ) : (
+        <EngineerOverview analytics={analytics} rows={rows} />
+      )}
+    </main>
   );
 }

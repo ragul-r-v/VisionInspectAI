@@ -146,14 +146,13 @@ def get_reports(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    query = db.query(ReportStorage)
+    if current_user.get("role") != "admin":
+        query = query.filter(ReportStorage.username == current_user["sub"])
+
     reports = (
-        db.query(ReportStorage)
-        .filter(
-            ReportStorage.username == current_user["sub"]
-        )
-        .order_by(
-            ReportStorage.created_at.desc()
-        )
+        query
+        .order_by(ReportStorage.created_at.desc())
         .all()
     )
 

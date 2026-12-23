@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 from PIL import Image
 import io
 import json
+import os
+
+from dotenv import load_dotenv
+load_dotenv()
 
 from backend.auth.jwt_handler import get_current_user
 from backend.routes.auth import router as auth_router
@@ -13,9 +17,11 @@ from backend.routes.preprocess import router as preprocess_router
 from backend.routes.augmentation import router as augmentation_router
 from backend.routes.severity import router as severity_router
 from backend.routes.statistics import router as statistics_router
+from backend.routes.supervisor import router as supervisor_router
 
 from backend.models.database import engine, Base, get_db
 from backend.models.inspection_history import InspectionHistory
+from backend.models.inspection_workflow import InspectionWorkflow  # noqa: F401
 from backend.routes.inspection import router as inspection_router
 
 from backend.report import generate_report
@@ -57,18 +63,22 @@ app.include_router(severity_router)
 app.include_router(statistics_router)
 app.include_router(auth_router)
 app.include_router(inspection_router)
+app.include_router(supervisor_router)
 
 
 # ------------------------------------------------------------------
-# CORS
+# CORS — origins are driven by CORS_ORIGINS in .env
 # ------------------------------------------------------------------
+
+_cors_env = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:3000,http://127.0.0.1:3000"
+)
+_allowed_origins = [o.strip() for o in _cors_env.split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "https://visioninspect-m9s6mn1x0-ruchira807s-projects.vercel.app",
-    ],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -96,6 +106,31 @@ def get_status(category: str = "bottle"):
     return {
         "status": "online",
         "category": normalize_category(category),
+    }
+
+
+# ------------------------------------------------------------------
+# Live calibrated model thresholds
+# ------------------------------------------------------------------
+
+@app.get("/model-metrics")
+def get_model_metrics():
+    thresholds_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "anomaly_detection",
+        "thresholds.json",
+    )
+    thresholds = {}
+    if os.path.exists(thresholds_path):
+        try:
+            with open(thresholds_path, "r", encoding="utf-8") as f:
+                thresholds = json.load(f)
+        except Exception:
+            thresholds = {}
+    return {
+        "backbone": "ResNet18 + PaDiM + YOLOv8",
+        "categories_count": len(thresholds),
+        "thresholds": thresholds,
     }
 
 

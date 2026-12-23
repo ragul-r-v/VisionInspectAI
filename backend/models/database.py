@@ -12,19 +12,10 @@ load_dotenv(BASE_DIR / ".env")
 
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'visioninspect.db'}"
 
-if DATABASE_URL:
+if DATABASE_URL and os.getenv("ENVIRONMENT") == "development":
     from sqlalchemy.engine import make_url
-
     db_url = make_url(DATABASE_URL)
-
-    print(
-        "DATABASE DEBUG:",
-        "driver =", db_url.drivername,
-        "username =", db_url.username,
-        "host =", db_url.host,
-        "port =", db_url.port,
-        "database =", db_url.database,
-    )
+    print(f"[DB] Connected: {db_url.drivername} @ {db_url.host or 'local'}")
 
 
 

@@ -1,42 +1,46 @@
+import { useState } from 'react';
 import SeverityBadge from './SeverityBadge';
 import { getInspectionReport } from '../lib/api';
 
-function ImageTile({ label, preview, processed }) {
+function ImageTile({ label, hint, src, onZoom }) {
   return (
-    <div className="bg-panel border border-gridline p-4 flex-1">
-      <p className="text-xs font-mono text-muted uppercase mb-3">{label}</p>
-
-      <div className="relative w-full aspect-square bg-graphite overflow-hidden">
-        {preview ? (
+    <div className="rounded-xl bg-obsidian border border-borderline p-3 flex flex-col">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <p className="text-[11px] font-medium text-ink truncate">{label}</p>
+        {src && (
+          <button
+            type="button"
+            onClick={() => onZoom({ label, src })}
+            className="text-[10px] font-mono text-cyan-bright hover:underline shrink-0"
+          >
+            Zoom
+          </button>
+        )}
+      </div>
+      <div
+        onClick={() => src && onZoom({ label, src })}
+        className={`relative w-full aspect-square rounded-lg bg-card overflow-hidden flex items-center justify-center ${
+          src ? 'cursor-zoom-in' : ''
+        }`}
+      >
+        {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt={label}
-            className="w-full h-full object-contain"
-            style={
-              processed
-                ? {
-                    filter:
-                      'grayscale(35%) contrast(1.15) brightness(0.95)',
-                  }
-                : undefined
-            }
-          />
+          <img src={src} alt={label} className="w-full h-full object-contain" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-muted font-mono">
-            No image yet
-          </div>
+          <span className="text-[11px] font-mono text-muted text-center px-2">
+            {hint || 'Awaiting run'}
+          </span>
         )}
       </div>
     </div>
   );
 }
 
-function MetricCard({ label, value }) {
+function MetricCard({ label, value, color = 'text-ink' }) {
   return (
-    <div className="bg-graphite border border-gridline p-4">
-      <p className="text-xs font-mono text-muted uppercase">{label}</p>
-      <p className="font-display text-lg text-ink mt-2">
+    <div className="rounded-xl bg-obsidian border border-borderline p-4">
+      <p className="text-xs text-muted">{label}</p>
+      <p className={`text-lg font-semibold tabular-nums mt-1 capitalize ${color}`}>
         {value ?? '—'}
       </p>
     </div>
@@ -44,348 +48,229 @@ function MetricCard({ label, value }) {
 }
 
 export default function InspectionResult({ preview, result, isLoading }) {
-  return (
-    <div className="bg-panel border border-gridline p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-display text-lg text-ink">
-          Inspection Result
-        </h2>
+  const [zoomed, setZoomed] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
-        <div className="flex items-center gap-3"></div>
+  async function handleDownloadPDF() {
+    if (!result?.inspectionId) return;
+    setDownloading(true);
+    try {
+      const blob = await getInspectionReport(result.inspectionId);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `inspection-report-${result.inspectionId}.pdf`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to download inspection PDF:', error);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <div className="vi-card p-5 sm:p-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-ink">Inspection Result</h2>
+          <p className="text-xs text-muted mt-0.5">
+            Click any stage image to zoom in on fine surface details.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {isLoading && (
+            <span className="inline-flex items-center gap-2 text-xs font-mono text-cyan-bright">
+              <span className="w-3.5 h-3.5 border-2 border-borderhi border-t-cyan-accent rounded-full animate-spin" />
+              Analyzing…
+            </span>
+          )}
           {result?.inspectionId && (
             <button
               onClick={handleDownloadPDF}
-              className="text-xs font-mono border border-gridline px-3 py-1.5 text-muted hover:border-signal hover:text-ink transition-colors"
+              disabled={downloading}
+              className="vi-btn-secondary text-xs px-3.5 py-2"
             >
-              Download PDF
+              {downloading ? 'Generating…' : '↓ Download PDF Report'}
             </button>
           )}
-
-        {isLoading && (
-          <span className="flex items-center gap-2 text-xs font-mono text-muted uppercase">
-            <span className="w-3 h-3 border-2 border-gridline border-t-signal rounded-full animate-spin" />
-            Processing…
-          </span>
-        )}
+        </div>
       </div>
 
-      {/* IMAGE PIPELINE */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
-        <ImageTile
-          label="Original Image"
-          preview={result?.originalImage || preview}
-        />
+      {/* Verdict banner */}
+      {result && (
+        <div
+          className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            result.decision === 'Pass'
+              ? 'border-emerald-ok/40 bg-emerald-ok/10'
+              : 'border-coral-alert/40 bg-coral-alert/10'
+          }`}
+        >
+          <div>
+            <p
+              className={`text-sm font-semibold ${
+                result.decision === 'Pass' ? 'text-emerald-bright' : 'text-coral-bright'
+              }`}
+            >
+              {result.decision === 'Pass' ? '✓ PASS — No significant anomaly detected' : '✕ REJECT — Defect detected on product surface'}
+            </p>
+            <p className="text-xs text-subtle mt-1">
+              Category: <span className="font-mono text-ink capitalize">{result.productCategory}</span>
+              {' · '}Predicted class: <span className="font-mono text-ink">{result.prediction}</span>
+              {result.processingTime != null && (
+                <> · {Number(result.processingTime).toFixed(0)} ms</>
+              )}
+            </p>
+          </div>
+          <SeverityBadge level={result.severityLevel} score={result.severityScore} />
+        </div>
+      )}
 
+      {/* 5-Stage Image Pipeline */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         <ImageTile
-          label="YOLO Crop"
-          preview={result?.croppedImage || preview}
+          label="1. Original"
+          src={result?.originalImage || preview}
+          onZoom={setZoomed}
         />
-
         <ImageTile
-          label="AE Reconstruction"
-          preview={result?.reconstructedImage}
+          label="2. YOLO Crop"
+          src={result?.croppedImage || preview}
+          onZoom={setZoomed}
         />
-
         <ImageTile
-          label="Anomaly Heatmap"
-          preview={result?.heatmapImage}
+          label="3. Reconstruction"
+          src={result?.reconstructedImage}
+          onZoom={setZoomed}
         />
-
         <ImageTile
-          label="Defect Localization"
-          preview={result?.processedImage}
+          label="4. Anomaly Heatmap"
+          src={result?.heatmapImage}
+          onZoom={setZoomed}
+        />
+        <ImageTile
+          label="5. Localization"
+          src={result?.processedImage}
+          onZoom={setZoomed}
         />
       </div>
 
-      {/* PRIMARY RESULT */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-        <MetricCard
-          label="Prediction"
-          value={result?.prediction}
-        />
-
-        <div className="bg-graphite border border-gridline p-4">
-          <p className="text-xs font-mono text-muted uppercase">
-            Confidence
-          </p>
-
-          <p className="font-display text-lg text-ink mt-2">
+      {/* Primary KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <MetricCard label="Prediction" value={result?.prediction?.replaceAll('_', ' ')} />
+        <div className="rounded-xl bg-obsidian border border-borderline p-4">
+          <p className="text-xs text-muted">Confidence</p>
+          <p className="text-lg font-semibold tabular-nums mt-1 text-ink">
             {result ? `${result.confidence}%` : '—'}
           </p>
-
           {result && (
-            <div className="w-full h-1.5 bg-gridline mt-2">
+            <div className="w-full h-1.5 rounded-full bg-borderline mt-2 overflow-hidden">
               <div
-                className="h-full bg-signal"
-                style={{
-                  width: `${Math.min(result.confidence, 100)}%`,
-                }}
+                className="h-full rounded-full bg-cyan-accent"
+                style={{ width: `${Math.min(result.confidence, 100)}%` }}
               />
             </div>
           )}
         </div>
-
-        <div className="bg-graphite border border-gridline p-4">
-          <p className="text-xs font-mono text-muted uppercase">
-            Severity
-          </p>
-
-          <div className="mt-2">
-            {result ? (
-              <SeverityBadge
-                level={result.severityLevel}
-                score={result.severityScore}
-              />
-            ) : (
-              <span className="text-muted">—</span>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-graphite border border-gridline p-4">
-          <p className="text-xs font-mono text-muted uppercase">
-            Pass / Fail
-          </p>
-
-          <p
-            className={`font-display text-lg mt-2 ${
-              !result
-                ? 'text-muted'
-                : result.decision === 'Reject'
-                  ? 'text-signal'
-                  : 'text-ok'
-            }`}
-          >
-            {result
-              ? result.decision === 'Reject'
-                ? '✕ Fail'
-                : '✓ Pass'
-              : '—'}
-          </p>
-        </div>
+        <MetricCard
+          label="Anomaly Score"
+          value={
+            result?.anomalyScore != null
+              ? `${Number(result.anomalyScore).toFixed(2)}`
+              : '—'
+          }
+          color={result?.isAnomaly ? 'text-coral-bright' : 'text-emerald-bright'}
+        />
+        <MetricCard
+          label="Decision Threshold"
+          value={result?.threshold != null ? Number(result.threshold).toFixed(2) : '—'}
+          color="text-cyan-bright"
+        />
       </div>
 
       {result && (
-        <>
-          {/* INFERENCE DETAILS */}
-          <div className="mt-4">
-            <p className="text-xs font-mono text-muted uppercase mb-3">
-              Inference Details
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Recommended Action + YOLO */}
+          <div className="space-y-4">
+            {result.recommendedAction && (
+              <div className="rounded-xl bg-obsidian border border-borderline p-4">
+                <p className="text-xs font-mono uppercase tracking-wider text-cyan-bright mb-1.5">
+                  Recommended Action
+                </p>
+                <p className="text-sm text-ink leading-relaxed">{result.recommendedAction}</p>
+              </div>
+            )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-              <MetricCard
-                label="Anomaly"
-                value={result.isAnomaly ? 'Detected' : 'Normal'}
-              />
-
-              <MetricCard
-                label="Anomaly Score"
-                value={result.anomalyScore}
-              />
-
-              <MetricCard
-                label="Threshold"
-                value={result.threshold}
-              />
-
-              <MetricCard
-                label="Processing Time"
-                value={
-                  result.processingTime != null
-                    ? `${Number(result.processingTime).toFixed(2)} ms`
-                    : '—'
-                }
-              />
-            </div>
-          </div>
-
-          {result.normalizedScore != null && (
-            <div className="mt-4">
-              <MetricCard
-                label="Normalized Score"
-                value={Number(result.normalizedScore).toFixed(2)}
-              />
-            </div>
-          )}
-
-          {/* YOLO */}
-          <div className="mt-4">
-            <p className="text-xs font-mono text-muted uppercase mb-3">
-              Object Detection
-            </p>
-
-            <div className="bg-graphite border border-gridline p-4">
-              <p className="text-xs font-mono text-muted uppercase">
-                YOLO Status
+            <div className="rounded-xl bg-obsidian border border-borderline p-4">
+              <p className="text-xs font-mono uppercase tracking-wider text-muted mb-2">
+                Object Detection (YOLOv8)
               </p>
-
-              <p className="text-sm text-ink mt-2">
-                {result.yoloStatus || '—'}
-              </p>
-
+              <p className="text-sm text-ink">{result.yoloStatus || 'Processed'}</p>
               {result.bbox && (
-                <p className="text-xs text-muted font-mono mt-2">
-                  Bounding Box: [{result.bbox.join(', ')}]
+                <p className="text-xs font-mono text-muted mt-1">
+                  Bounding box: [{result.bbox.join(', ')}]
                 </p>
               )}
             </div>
           </div>
 
-          {/* CLASS PROBABILITIES */}
-          {result.classProbabilities &&
-            Object.keys(result.classProbabilities).length > 0 && (
-              <div className="mt-4">
-                <p className="text-xs font-mono text-muted uppercase mb-3">
-                  Class Probabilities
-                </p>
-
-                <div className="bg-graphite border border-gridline p-4 space-y-3">
-                  {Object.entries(result.classProbabilities).map(
-                    ([className, probability]) => (
-                      <div key={className}>
-                        <div className="flex justify-between text-xs font-mono mb-1">
-                          <span className="text-ink">{className}</span>
-                          <span className="text-muted">
-                            {Number(probability).toFixed(2)}%
-                          </span>
-                        </div>
-
-                        <div className="w-full h-1.5 bg-gridline">
-                          <div
-                            className="h-full bg-signal"
-                            style={{
-                              width: `${Math.min(
-                                Number(probability),
-                                100
-                              )}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-            )}
-
-          {/* SEVERITY BREAKDOWN */}
-          {result.severityBreakdown &&
-            Object.keys(result.severityBreakdown).length > 0 && (
-              <div className="mt-4">
-                <p className="text-xs font-mono text-muted uppercase mb-3">
-                  Severity Breakdown
-                </p>
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {Object.entries(result.severityBreakdown).map(
-                    ([key, value]) => (
-                      <MetricCard
-                        key={key}
-                        label={key.replaceAll('_', ' ')}
-                        value={Number(value).toFixed(2)}
-                      />
-                    )
-                  )}
-                </div>
-              </div>
-            )}
-
-          {/* QUALITY REPORT */}
-          {result.qualityReport && (
-            <div className="mt-4">
-              <p className="text-xs font-mono text-muted uppercase mb-3">
-                Image Quality Report
+          {/* Class Probabilities */}
+          {result.classProbabilities && Object.keys(result.classProbabilities).length > 0 && (
+            <div className="rounded-xl bg-obsidian border border-borderline p-4 space-y-3">
+              <p className="text-xs font-mono uppercase tracking-wider text-muted">
+                Class Probabilities
               </p>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <MetricCard
-                  label="Blur Score"
-                  value={
-                    result.qualityReport.blur_score ??
-                    result.qualityReport.blurScore ??
-                    '—'
-                  }
-                />
-
-                <MetricCard
-                  label="Brightness"
-                  value={result.qualityReport.brightness ?? '—'}
-                />
-
-                <MetricCard
-                  label="Contrast"
-                  value={result.qualityReport.contrast ?? '—'}
-                />
-
-                <MetricCard
-                  label="Valid Image"
-                  value={
-                    (result.qualityReport.is_valid ??
-                      result.qualityReport.isValid)
-                      ? 'Yes'
-                      : 'No'
-                  }
-                />
-              </div>
-
-              {result.qualityReport.warnings?.length > 0 && (
-                <div className="mt-3 bg-graphite border border-gridline p-4">
-                  <p className="text-xs font-mono text-muted uppercase mb-2">
-                    Warnings
-                  </p>
-
-                  <ul className="space-y-1">
-                    {result.qualityReport.warnings.map(
-                      (warning, index) => (
-                        <li
-                          key={index}
-                          className="text-xs text-signal"
-                        >
-                          • {warning}
-                        </li>
-                      )
-                    )}
-                  </ul>
+              {Object.entries(result.classProbabilities).map(([name, prob]) => (
+                <div key={name}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-ink capitalize">{name.replaceAll('_', ' ')}</span>
+                    <span className="font-mono text-subtle tabular-nums">
+                      {Number(prob).toFixed(2)}%
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-borderline overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-cyan-accent"
+                      style={{ width: `${Math.min(Number(prob), 100)}%` }}
+                    />
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
           )}
+        </div>
+      )}
 
-          {/* RECOMMENDED ACTION */}
-          {result.recommendedAction && (
-            <div className="mt-4">
-              <p className="text-xs font-mono text-muted uppercase mb-3">
-                Recommended Action
-              </p>
-
-              <div className="bg-graphite border border-gridline p-4">
-                <p className="text-sm text-ink">
-                  {result.recommendedAction}
-                </p>
-              </div>
+      {/* Lightbox Modal */}
+      {zoomed && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setZoomed(null)}
+        >
+          <div
+            className="vi-card max-w-3xl w-full p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-ink">{zoomed.label}</p>
+              <button
+                onClick={() => setZoomed(null)}
+                className="vi-btn-secondary text-xs px-3 py-1"
+              >
+                Close ✕
+              </button>
             </div>
-          )}
-        </>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={zoomed.src}
+              alt={zoomed.label}
+              className="w-full max-h-[75vh] object-contain rounded-lg bg-obsidian"
+            />
+          </div>
+        </div>
       )}
     </div>
   );
-
-  async function handleDownloadPDF() {
-  try {
-    const blob = await getInspectionReport(result.inspectionId);
-
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = `inspection-report-${result.inspectionId}.pdf`;
-    link.click();
-
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Failed to download inspection PDF:', error);
-  }
-  }
 }

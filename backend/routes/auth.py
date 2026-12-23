@@ -1,6 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
-
 from sqlalchemy.orm import Session
 
 from backend.models.schemas import UserResponse
@@ -30,10 +29,22 @@ class LoginRequest(BaseModel):
     login_mode: str = "quality_engineer"
 
 
+class CreateUserRequest(BaseModel):
+    username: EmailStr
+    password: str
+    role: str = "user"
+
+
 class UpdateUserRequest(BaseModel):
     username: EmailStr | None = None
     password: str | None = None
     role: str | None = None
+
+
+class UpdateProfileRequest(BaseModel):
+    current_password: str
+    new_email: EmailStr | None = None
+    new_password: str | None = None
 
 
 # -----------------------------
@@ -48,7 +59,7 @@ def login(
     email = data.username.lower().strip()
 
     # ---------------------------------
-    # Factory Supervisor Login
+    # Factory Supervisor (Admin) Login
     # ---------------------------------
 
     if data.login_mode == "factory_supervisor":
@@ -102,10 +113,6 @@ def login(
         .first()
     )
 
-    # ---------------------------------
-    # First-time Quality Engineer
-    # ---------------------------------
-
     if not user:
         user = User(
             username=email,
@@ -116,14 +123,7 @@ def login(
         db.add(user)
         db.commit()
         db.refresh(user)
-
-    # ---------------------------------
-    # Existing account
-    # ---------------------------------
-
     else:
-        # Admin accounts cannot use
-        # Quality Engineer login.
         if user.role == "admin":
             raise HTTPException(
                 status_code=401,
@@ -138,10 +138,6 @@ def login(
                 status_code=401,
                 detail="Invalid email or password",
             )
-
-    # ---------------------------------
-    # Create JWT
-    # ---------------------------------
 
     token = create_access_token(
         {
@@ -160,7 +156,7 @@ def login(
 
 
 # -----------------------------
-# Protected Profile API
+# Protected Profile & Credential APIs
 # -----------------------------
 
 @router.get(
@@ -173,9 +169,7 @@ def profile(
 ):
     user = (
         db.query(User)
-        .filter(
-            User.username == current_user["sub"]
-        )
+        .filter(User.username == current_user["sub"])
         .first()
     )
 
@@ -186,6 +180,53 @@ def profile(
         )
 
     return user
+
+
+@router.put("/profile")
+def update_own_credentials(
+    data: UpdateProfileRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Allow the signed-in user/admin to securely update their own email and/or password."""
+    user = (
+        db.query(User)
+        .filter(User.username == current_user["sub"])
+        .first()
+    )
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if not verify_password(data.current_password, user.password):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+
+    if not data.new_email and not data.new_password:
+        raise HTTPException(status_code=400, detail="Provide a new email or password to update")
+
+    if data.new_email:
+        normalized = data.new_email.lower().strip()
+        if normalized != user.username:
+            conflict = db.query(User).filter(User.username == normalized).first()
+            if conflict:
+                raise HTTPException(status_code=409, detail="Email address is already in use")
+            user.username = normalized
+
+    if data.new_password:
+        if len(data.new_password) < 6:
+            raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
+        user.password = hash_password(data.new_password)
+
+    db.commit()
+    db.refresh(user)
+
+    new_token = create_access_token({"sub": user.username, "role": user.role})
+    return {
+        "message": "Credentials updated successfully",
+        "access_token": new_token,
+        "token_type": "bearer",
+        "email": user.username,
+        "role": "factory_supervisor" if user.role == "admin" else "quality_engineer",
+    }
 
 
 # -----------------------------
@@ -200,7 +241,37 @@ def get_all_users(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_admin),
 ):
-    return db.query(User).all()
+    return db.query(User).order_by(User.id.asc()).all()
+
+
+@router.post(
+    "/users",
+    response_model=UserResponse,
+    status_code=201,
+)
+def create_user(
+    data: CreateUserRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_admin),
+):
+    email = data.username.lower().strip()
+    if data.role not in ("user", "admin"):
+        raise HTTPException(status_code=400, detail="Role must be 'user' or 'admin'")
+    if len(data.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    existing = db.query(User).filter(User.username == email).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="Account with this email already exists")
+
+    user = User(
+        username=email,
+        password=hash_password(data.password),
+        role=data.role,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.get(
@@ -249,13 +320,24 @@ def update_user(
             detail="User not found",
         )
 
+    if data.role and data.role not in ("user", "admin"):
+        raise HTTPException(status_code=400, detail="Role must be 'user' or 'admin'")
+
+    if user.username == current_user.get("sub") and data.role and data.role != "admin":
+        raise HTTPException(status_code=400, detail="You cannot demote your own admin account")
+
     if data.username:
-        user.username = data.username.lower().strip()
+        normalized = data.username.lower().strip()
+        if normalized != user.username:
+            conflict = db.query(User).filter(User.username == normalized).first()
+            if conflict:
+                raise HTTPException(status_code=409, detail="Email address is already in use")
+            user.username = normalized
 
     if data.password:
-        user.password = hash_password(
-            data.password
-        )
+        if len(data.password) < 6:
+            raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+        user.password = hash_password(data.password)
 
     if data.role:
         user.role = data.role
@@ -283,6 +365,9 @@ def delete_user(
             status_code=404,
             detail="User not found",
         )
+
+    if user.username == current_user.get("sub"):
+        raise HTTPException(status_code=400, detail="You cannot delete your own active session account")
 
     db.delete(user)
     db.commit()

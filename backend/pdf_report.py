@@ -293,7 +293,7 @@ def generate_single_inspection_pdf(entry):
         topMargin=25 * mm,
         bottomMargin=18 * mm,
         title=f"VisionInspect AI - Inspection {entry.id}",
-        author="VisionInspect AI",
+        author="Ragul R V — VisionInspect AI",
     )
 
     styles = _build_styles()
@@ -505,7 +505,7 @@ def generate_history_pdf(entries, title="Inspection History Report"):
         topMargin=23 * mm,
         bottomMargin=16 * mm,
         title=title,
-        author="VisionInspect AI",
+        author="Ragul R V — VisionInspect AI",
     )
 
     styles = _build_styles()

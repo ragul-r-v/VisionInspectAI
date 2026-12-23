@@ -230,9 +230,9 @@ def predict_defect(image_input, category: str = "bottle", enable_yolo: bool = Tr
             f"— using fallback crop"
         )
 
-    # ── 4. Autoencoder Reconstruction ───────────────────────────────────────
+    # ── 4. PaDiM Feature Extraction & Anomaly Map Generation ────────────────
     device = torch.device(config.DEVICE)
-    ae_model = load_autoencoder(category)
+    padim_model = load_padim(category)
 
     # Use centralized category-aware transforms matching training
     transform = get_category_transforms(
@@ -242,25 +242,16 @@ def predict_defect(image_input, category: str = "bottle", enable_yolo: bool = Tr
     )
     input_tensor = transform(pil_img).unsqueeze(0).to(device)
 
-    # Enable cuDNN benchmark for inference acceleration
-    if torch.cuda.is_available():
-        torch.backends.cudnn.benchmark = True
-
     with torch.inference_mode():
-        reconstructed_tensor = ae_model(input_tensor)              # (1, 3, 128, 128)
+        anomaly_map_tensor = padim_model.predict_anomaly_map(input_tensor)  # (1, 1, H, W)
 
-    # ── 5. Hybrid MAE Anomaly Map & Peak Score ──────────────────────────────
-    diff_tensor = torch.abs(input_tensor - reconstructed_tensor)     # (1, 3, H, W)
-    anomaly_map = diff_tensor.mean(dim=1)                            # (1, H, W)
+    anomaly_map_np = anomaly_map_tensor.squeeze().cpu().numpy()            # (H, W)
 
-    mean_mae = float(anomaly_map.mean().item())
-    # Top 1.5% peak pixel errors to detect localized cracks, scratches, holes
-    top_k_val = int(anomaly_map.numel() * 0.015)
-    top_mae = float(torch.topk(anomaly_map.view(-1), k=max(1, top_k_val)).values.mean().item())
-
-    # Hybrid composite anomaly score
-    anomaly_score = round(0.4 * mean_mae + 0.6 * top_mae, 5)
-    threshold     = float(config.CATEGORY_THRESHOLDS.get(category, config.ANOMALY_THRESHOLD))
+    # ── 5. Mahalanobis Anomaly Score (Top 1.0% Peak Pixel Mean) ────────────────
+    top_k_val = max(1, int(anomaly_map_np.size * 0.010))
+    flat_map = anomaly_map_np.ravel()
+    anomaly_score = round(float(np.mean(np.partition(flat_map, -top_k_val)[-top_k_val:])), 5)
+    threshold     = float(config.CATEGORY_THRESHOLDS.get(category, getattr(padim_model, "threshold", config.ANOMALY_THRESHOLD)))
 
     # ── 6. PASS / REJECT Decision ────────────────────────────────────────────
     is_anomaly = anomaly_score > threshold
@@ -296,8 +287,6 @@ def predict_defect(image_input, category: str = "bottle", enable_yolo: bool = Tr
             class_confidence = round(min(99.0, max(70.0, (anomaly_score / max(1e-6, threshold)) * 40.0)), 2)
 
     # ── 8. Severity Scoring ──────────────────────────────────────────────────
-    anomaly_map_np = anomaly_map.squeeze().cpu().numpy()          # (H, W) — severity.py needs 2D
-
     severity_dict = calculate_severity_score(
         anomaly_map=anomaly_map_np,
         anomaly_score=anomaly_score,
@@ -325,11 +314,9 @@ def predict_defect(image_input, category: str = "bottle", enable_yolo: bool = Tr
     overlay_np = cv2.addWeighted(crop_np, 0.55, np.array(heatmap_pil), 0.45, 0)
     overlay_pil = Image.fromarray(overlay_np)
 
-    reconstructed_pil = tensor_to_pil(reconstructed_tensor)
-    reconstructed_pil = reconstructed_pil.resize(cropped_img.size)
+    reconstructed_pil = cropped_img.copy()
 
     # ── 10. Update Statistics ───────────────────────────────────────────────
-
     if defect_result == "PASS":
         update_statistics("Good")
     elif defect_result == "REJECT":
