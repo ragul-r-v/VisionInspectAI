@@ -35,6 +35,7 @@ export default function Login() {
     setLoading(true);
     try {
       const data = await loginUser(email, password, role);
+      localStorage.removeItem('vi_demo');
       localStorage.setItem('vi_token', data.access_token);
       localStorage.setItem('vi_role', data.role);
       localStorage.setItem('vi_username', data.email);
@@ -44,6 +45,14 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleTryDemo() {
+    localStorage.setItem('vi_demo', 'true');
+    localStorage.setItem('vi_token', 'demo');
+    localStorage.setItem('vi_role', 'quality_engineer');
+    localStorage.setItem('vi_username', 'demo@visioninspect.ai');
+    router.push('/inspection?demo=1');
   }
 
   return (
@@ -239,7 +248,24 @@ export default function Login() {
               </button>
             </form>
 
-            <p className="text-[11px] text-muted mt-6 leading-relaxed">
+            {/* Instant zero-backend Demo Mode CTA */}
+            <div className="mt-5 pt-5 border-t border-borderline space-y-2.5">
+              <button
+                type="button"
+                onClick={handleTryDemo}
+                className="vi-btn-secondary w-full py-2.5 border-emerald-ok/40 text-emerald-bright hover:bg-emerald-ok/10"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                  <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none" />
+                </svg>
+                Try Live Demo (No Backend Needed)
+              </button>
+              <p className="text-[11px] text-muted text-center">
+                Explores 4 real pre-computed results &amp; heatmaps (bottle, hazelnut, metal nut, screw).
+              </p>
+            </div>
+
+            <p className="text-[11px] text-muted mt-4 leading-relaxed">
               Owner admin email: <span className="font-mono text-subtle">ragul@gmail.com</span>. Change your email or password anytime from <span className="text-subtle">Settings</span> after signing in.
             </p>
           </div>

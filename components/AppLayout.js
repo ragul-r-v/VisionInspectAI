@@ -20,28 +20,43 @@ export default function AppLayout({ children }) {
   const router = useRouter();
   const [role, setRole] = useState(null);
   const [username, setUsername] = useState('');
+  const [isDemo, setIsDemo] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [backendOnline, setBackendOnline] = useState(null);
   const isPublicPage = PUBLIC_ROUTES.includes(router.pathname);
 
   useEffect(() => {
     const token = localStorage.getItem('vi_token');
+    const demoFlag = localStorage.getItem('vi_demo') === 'true';
     const storedRole = localStorage.getItem('vi_role');
     const storedUsername = localStorage.getItem('vi_username');
 
-    if (!isPublicPage && !token) {
+    // Allow /inspection?demo=1 directly from any public link
+    if (router.pathname === '/inspection' && router.query.demo === '1' && !demoFlag) {
+      localStorage.setItem('vi_demo', 'true');
+      localStorage.setItem('vi_token', 'demo');
+      localStorage.setItem('vi_role', 'quality_engineer');
+      localStorage.setItem('vi_username', 'demo@visioninspect.ai');
+      setIsDemo(true);
+      setRole('quality_engineer');
+      setUsername('demo@visioninspect.ai');
+      return;
+    }
+
+    if (!isPublicPage && !token && !demoFlag) {
       router.replace('/login');
       return;
     }
 
-    if (token) {
+    if (token || demoFlag) {
+      setIsDemo(demoFlag);
       setRole(storedRole || 'quality_engineer');
-      setUsername(storedUsername || '');
+      setUsername(storedUsername || (demoFlag ? 'demo@visioninspect.ai' : ''));
     }
   }, [router, isPublicPage]);
 
   useEffect(() => {
-    if (isPublicPage) return;
+    if (isPublicPage || isDemo) return;
     let mounted = true;
     async function ping() {
       const ok = await checkBackendHealth();
@@ -53,12 +68,14 @@ export default function AppLayout({ children }) {
       mounted = false;
       clearInterval(timer);
     };
-  }, [isPublicPage, router.pathname]);
+  }, [isPublicPage, isDemo, router.pathname]);
 
   function handleLogout() {
     localStorage.removeItem('vi_token');
     localStorage.removeItem('vi_role');
     localStorage.removeItem('vi_username');
+    localStorage.removeItem('vi_demo');
+    setIsDemo(false);
     router.push('/login');
   }
 
@@ -132,38 +149,52 @@ export default function AppLayout({ children }) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Live API status */}
-            <div
-              title={
-                backendOnline === null
-                  ? 'Checking API connection'
-                  : backendOnline
-                  ? 'FastAPI backend is reachable'
-                  : 'FastAPI backend is offline — start uvicorn on port 8000'
-              }
-              className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${
-                backendOnline === null
-                  ? 'border-borderline text-muted bg-card'
-                  : backendOnline
-                  ? 'border-emerald-ok/30 text-emerald-bright bg-emerald-ok/10'
-                  : 'border-coral-alert/35 text-coral-bright bg-coral-alert/10'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
+            {isDemo ? (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-amber-warn/35 text-amber-warn bg-amber-warn/10">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-warn" />
+                <span>Demo Mode</span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="ml-1 underline hover:opacity-80"
+                >
+                  Exit
+                </button>
+              </div>
+            ) : (
+              /* Live API status */
+              <div
+                title={
                   backendOnline === null
-                    ? 'bg-muted animate-pulse'
+                    ? 'Checking API connection'
                     : backendOnline
-                    ? 'bg-emerald-ok'
-                    : 'bg-coral-alert'
+                    ? 'FastAPI backend is reachable'
+                    : 'FastAPI backend is offline — start uvicorn on port 8000'
+                }
+                className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${
+                  backendOnline === null
+                    ? 'border-borderline text-muted bg-card'
+                    : backendOnline
+                    ? 'border-emerald-ok/30 text-emerald-bright bg-emerald-ok/10'
+                    : 'border-coral-alert/35 text-coral-bright bg-coral-alert/10'
                 }`}
-              />
-              {backendOnline === null
-                ? 'Checking API'
-                : backendOnline
-                ? 'API Online'
-                : 'API Offline'}
-            </div>
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    backendOnline === null
+                      ? 'bg-muted animate-pulse'
+                      : backendOnline
+                      ? 'bg-emerald-ok'
+                      : 'bg-coral-alert'
+                  }`}
+                />
+                {backendOnline === null
+                  ? 'Checking API'
+                  : backendOnline
+                  ? 'API Online'
+                  : 'API Offline'}
+              </div>
+            )}
 
             {router.pathname !== '/inspection' && (
               <Link href="/inspection" className="vi-btn-primary text-xs px-3 py-1.5">

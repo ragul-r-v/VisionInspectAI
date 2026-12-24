@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAnalyticsTrends, getRiskAssessment } from '../lib/api';
+import { getDemoRisk, getDemoTrends, isDemoMode } from '../lib/demoData';
 
 function MiniBarChart({ data, labelKey, valueKey, color = 'bg-cyan-accent', suffix = '' }) {
   if (!data || data.length === 0) {
@@ -58,6 +59,11 @@ export default function Analytics() {
       setIsLoading(true);
       setError('');
       try {
+        if (isDemoMode()) {
+          setTrends(getDemoTrends());
+          setRisk(getDemoRisk());
+          return;
+        }
         const [t, r] = await Promise.all([getAnalyticsTrends(), getRiskAssessment()]);
         setTrends(t);
         setRisk(r);

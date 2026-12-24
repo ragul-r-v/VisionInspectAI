@@ -62,6 +62,18 @@ async def inspect_image(
     image_name = file.filename or "uploaded_image"
 
     prediction_result["image_name"] = image_name
+
+    # Do NOT pollute inspection history or plant defect analytics with
+    # unrelated / unsupported out-of-distribution photos.
+    if (
+        prediction_result.get("is_ood")
+        or prediction_result.get("defect_result") in ("UNSUPPORTED_IMAGE", "INVALID_IMAGE")
+    ):
+        return {
+            "inspection_result": prediction_result,
+            "inspection_report": prediction_result.get("recommended_action", "Unsupported image."),
+        }
+
     report = generate_report(prediction_result)
 
 

@@ -14,10 +14,13 @@ def get_yolo_model():
 
     if _yolo_model is None:
         try:
+            from pathlib import Path
             from ultralytics import YOLO
 
-            logger.info("Loading pre-trained YOLOv8n model...")
-            _yolo_model = YOLO("yolov8n.pt")
+            local_weights = Path(__file__).resolve().parent.parent / "yolov8n.pt"
+            weights_target = str(local_weights) if local_weights.exists() else "yolov8n.pt"
+            logger.info(f"Loading pre-trained YOLOv8n model from {weights_target}...")
+            _yolo_model = YOLO(weights_target)
             logger.info("YOLOv8n model loaded successfully.")
 
         except Exception as e:

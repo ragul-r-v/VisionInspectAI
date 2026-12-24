@@ -5,6 +5,7 @@ import {
   downloadInspectionPdf,
   downloadInspectionHistoryPdf,
 } from '../lib/api';
+import { getDemoHistory, isDemoMode } from '../lib/demoData';
 
 function SeverityPill({ level }) {
   const styles = {
@@ -32,7 +33,7 @@ export default function Reports() {
     async function load() {
       setIsLoading(true);
       try {
-        const history = await getInspectionHistory();
+        const history = isDemoMode() ? getDemoHistory() : await getInspectionHistory();
         setRows(
           history.map((item) => ({
             id: item.id,

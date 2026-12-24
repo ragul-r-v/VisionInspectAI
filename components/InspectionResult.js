@@ -100,7 +100,41 @@ export default function InspectionResult({ preview, result, isLoading }) {
       </div>
 
       {/* Verdict banner */}
-      {result && (
+      {result && result.decision === 'Unsupported' ? (
+        <div className="rounded-xl border border-amber-warn/45 bg-amber-warn/10 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-amber-warn">
+              ⚠ Unsupported Image — Not One of the 15 Industrial Products
+            </p>
+            <span className="vi-badge border-amber-warn/40 text-amber-warn bg-obsidian font-mono text-[10px]">
+              Out of Distribution
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-ink leading-relaxed">
+            {result.recommendedAction ||
+              'This photo does not match any of the 15 supported MVTec AD manufacturing categories.'}
+          </p>
+          {result.oodDiagnostics?.yolo_veto && (
+            <p className="text-xs font-mono text-amber-warn/90">
+              YOLOv8 detected everyday object: {result.oodDiagnostics.yolo_veto}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {[
+              'bottle', 'cable', 'capsule', 'carpet', 'grid',
+              'hazelnut', 'leather', 'metal_nut', 'pill', 'screw',
+              'tile', 'toothbrush', 'transistor', 'wood', 'zipper',
+            ].map((cat) => (
+              <span
+                key={cat}
+                className="text-[11px] font-mono px-2 py-0.5 rounded bg-obsidian border border-borderline text-subtle capitalize"
+              >
+                {cat.replace('_', ' ')}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : result ? (
         <div
           className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             result.decision === 'Pass'
@@ -126,38 +160,41 @@ export default function InspectionResult({ preview, result, isLoading }) {
           </div>
           <SeverityBadge level={result.severityLevel} score={result.severityScore} />
         </div>
-      )}
+      ) : null}
 
       {/* 5-Stage Image Pipeline */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-        <ImageTile
-          label="1. Original"
-          src={result?.originalImage || preview}
-          onZoom={setZoomed}
-        />
-        <ImageTile
-          label="2. YOLO Crop"
-          src={result?.croppedImage || preview}
-          onZoom={setZoomed}
-        />
-        <ImageTile
-          label="3. Reconstruction"
-          src={result?.reconstructedImage}
-          onZoom={setZoomed}
-        />
-        <ImageTile
-          label="4. Anomaly Heatmap"
-          src={result?.heatmapImage}
-          onZoom={setZoomed}
-        />
-        <ImageTile
-          label="5. Localization"
-          src={result?.processedImage}
-          onZoom={setZoomed}
-        />
-      </div>
+      {(!result || result.decision !== 'Unsupported') && (
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+          <ImageTile
+            label="1. Original"
+            src={result?.originalImage || preview}
+            onZoom={setZoomed}
+          />
+          <ImageTile
+            label="2. YOLO Crop"
+            src={result?.croppedImage || preview}
+            onZoom={setZoomed}
+          />
+          <ImageTile
+            label="3. Reconstruction"
+            src={result?.reconstructedImage}
+            onZoom={setZoomed}
+          />
+          <ImageTile
+            label="4. Anomaly Heatmap"
+            src={result?.heatmapImage}
+            onZoom={setZoomed}
+          />
+          <ImageTile
+            label="5. Localization"
+            src={result?.processedImage}
+            onZoom={setZoomed}
+          />
+        </div>
+      )}
 
       {/* Primary KPIs */}
+      {(!result || result.decision !== 'Unsupported') && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard label="Prediction" value={result?.prediction?.replaceAll('_', ' ')} />
         <div className="rounded-xl bg-obsidian border border-borderline p-4">
@@ -189,8 +226,9 @@ export default function InspectionResult({ preview, result, isLoading }) {
           color="text-cyan-bright"
         />
       </div>
+      )}
 
-      {result && (
+      {result && result.decision !== 'Unsupported' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Recommended Action + YOLO */}
           <div className="space-y-4">

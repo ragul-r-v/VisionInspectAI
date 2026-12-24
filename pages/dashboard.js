@@ -3,6 +3,7 @@ import Link from 'next/link';
 import DefectBreakdown from '../components/DefectBreakdown';
 import SupervisorOverview from '../components/SupervisorOverview';
 import { getInspectionHistory, getAnalytics } from '../lib/api';
+import { getDemoAnalytics, getDemoHistory, isDemoMode } from '../lib/demoData';
 
 function StatCard({ label, value, color = 'text-ink', hint }) {
   return (
@@ -111,6 +112,20 @@ export default function Dashboard() {
   useEffect(() => {
     if (!role || role === 'factory_supervisor') return;
     async function load() {
+      if (isDemoMode()) {
+        const history = getDemoHistory();
+        setRows(
+          history.map((item) => ({
+            inspectionId: item.id,
+            fileName: item.image_name,
+            productCategory: item.category,
+            prediction: item.defect,
+            decision: item.result === 'PASS' ? 'Pass' : 'Reject',
+          }))
+        );
+        setAnalytics(getDemoAnalytics());
+        return;
+      }
       try {
         const [history, analyticsData] = await Promise.all([
           getInspectionHistory(),

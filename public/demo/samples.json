@@ -1,0 +1,207 @@
+[
+  {
+    "id": "demo-bottle",
+    "title": "Broken Bottle",
+    "subtitle": "MVTec AD \u00b7 bottle (broken large)",
+    "fileName": "bottle_broken_large_000.png",
+    "productCategory": "bottle",
+    "prediction": "broken_large",
+    "confidence": 80,
+    "isAnomaly": true,
+    "isOod": false,
+    "anomalyScore": 21.7239,
+    "threshold": 10.4899,
+    "severityScore": 88.5,
+    "severityLevel": "Critical",
+    "decision": "Reject",
+    "yoloStatus": "YOLO: Full-frame view for category 'bottle'",
+    "bbox": [
+      0,
+      0,
+      900,
+      900
+    ],
+    "classProbabilities": {
+      "broken_large": 80.46,
+      "broken_small": 16.42,
+      "contamination": 3.12
+    },
+    "recommendedAction": "Reject Product and Trigger Quality Inspection Workflow",
+    "processingTime": 2990.3,
+    "severityBreakdown": {
+      "size_score": 100.0,
+      "location_score": 59.17,
+      "type_score": 95,
+      "confidence_score": 100.0
+    },
+    "qualityReport": {
+      "blur_score": 32.92,
+      "brightness": 138.37,
+      "contrast": 92.08,
+      "is_valid": true,
+      "warnings": [
+        "Low sharpness detected (Score: 32.9 < 100.0)"
+      ]
+    },
+    "originalImage": "/demo/bottle_original.jpg",
+    "croppedImage": "/demo/bottle_cropped.jpg",
+    "reconstructedImage": "/demo/bottle_reconstructed.jpg",
+    "heatmapImage": "/demo/bottle_heatmap.jpg",
+    "processedImage": "/demo/bottle_overlay.jpg"
+  },
+  {
+    "id": "demo-hazelnut",
+    "title": "Cracked Hazelnut",
+    "subtitle": "MVTec AD \u00b7 hazelnut (crack)",
+    "fileName": "hazelnut_crack_000.png",
+    "productCategory": "hazelnut",
+    "prediction": "crack",
+    "confidence": 88,
+    "isAnomaly": true,
+    "isOod": false,
+    "anomalyScore": 16.9468,
+    "threshold": 11.75,
+    "severityScore": 93.6,
+    "severityLevel": "Critical",
+    "decision": "Reject",
+    "yoloStatus": "YOLO: Full-frame view for category 'hazelnut'",
+    "bbox": [
+      0,
+      0,
+      1024,
+      1024
+    ],
+    "classProbabilities": {
+      "crack": 88.38,
+      "hole": 8.1,
+      "print": 2.24,
+      "cut": 1.29
+    },
+    "recommendedAction": "Reject Product and Trigger Quality Inspection Workflow",
+    "processingTime": 1199.6,
+    "severityBreakdown": {
+      "size_score": 100.0,
+      "location_score": 81.13,
+      "type_score": 95,
+      "confidence_score": 97.69
+    },
+    "qualityReport": {
+      "blur_score": 24.46,
+      "brightness": 56.14,
+      "contrast": 30.61,
+      "is_valid": true,
+      "warnings": [
+        "Low sharpness detected (Score: 24.5 < 100.0)"
+      ]
+    },
+    "originalImage": "/demo/hazelnut_original.jpg",
+    "croppedImage": "/demo/hazelnut_cropped.jpg",
+    "reconstructedImage": "/demo/hazelnut_reconstructed.jpg",
+    "heatmapImage": "/demo/hazelnut_heatmap.jpg",
+    "processedImage": "/demo/hazelnut_overlay.jpg"
+  },
+  {
+    "id": "demo-metal_nut",
+    "title": "Defective Metal Nut",
+    "subtitle": "MVTec AD \u00b7 metal nut (bent)",
+    "fileName": "metal_nut_bent_000.png",
+    "productCategory": "metal_nut",
+    "prediction": "bent",
+    "confidence": 69,
+    "isAnomaly": true,
+    "isOod": false,
+    "anomalyScore": 16.4294,
+    "threshold": 11.5822,
+    "severityScore": 75.5,
+    "severityLevel": "High",
+    "decision": "Reject",
+    "yoloStatus": "YOLO: Full-frame view for category 'metal_nut'",
+    "bbox": [
+      0,
+      0,
+      700,
+      700
+    ],
+    "classProbabilities": {
+      "bent": 68.95,
+      "scratch": 19.76,
+      "color": 10.65,
+      "flip": 0.65
+    },
+    "recommendedAction": "Significant quality issue - Rework or repair recommended",
+    "processingTime": 953.4,
+    "severityBreakdown": {
+      "size_score": 100.0,
+      "location_score": 39.59,
+      "type_score": 65,
+      "confidence_score": 96.74
+    },
+    "qualityReport": {
+      "blur_score": 33.29,
+      "brightness": 58.76,
+      "contrast": 40.14,
+      "is_valid": true,
+      "warnings": [
+        "Low sharpness detected (Score: 33.3 < 100.0)"
+      ]
+    },
+    "originalImage": "/demo/metal_nut_original.jpg",
+    "croppedImage": "/demo/metal_nut_cropped.jpg",
+    "reconstructedImage": "/demo/metal_nut_reconstructed.jpg",
+    "heatmapImage": "/demo/metal_nut_heatmap.jpg",
+    "processedImage": "/demo/metal_nut_overlay.jpg"
+  },
+  {
+    "id": "demo-screw",
+    "title": "Healthy Screw",
+    "subtitle": "MVTec AD \u00b7 screw (good)",
+    "fileName": "screw_good_000.png",
+    "productCategory": "screw",
+    "prediction": "good",
+    "confidence": 65,
+    "isAnomaly": false,
+    "isOod": false,
+    "anomalyScore": 9.7624,
+    "threshold": 11.0,
+    "severityScore": 5.0,
+    "severityLevel": "Low",
+    "decision": "Pass",
+    "yoloStatus": "YOLO: Full-frame view for category 'screw'",
+    "bbox": [
+      0,
+      0,
+      1024,
+      1024
+    ],
+    "classProbabilities": {
+      "good": 35.95,
+      "thread_side": 16.54,
+      "thread_top": 15.91,
+      "scratch_head": 14.34,
+      "manipulated_front": 9.09,
+      "scratch_neck": 8.18
+    },
+    "recommendedAction": "Pass - Product is generally acceptable",
+    "processingTime": 1445.2,
+    "severityBreakdown": {
+      "size_score": 100.0,
+      "location_score": 72.3,
+      "type_score": 0.0,
+      "confidence_score": 11.25
+    },
+    "qualityReport": {
+      "blur_score": 20.77,
+      "brightness": 171.79,
+      "contrast": 31.95,
+      "is_valid": true,
+      "warnings": [
+        "Low sharpness detected (Score: 20.8 < 100.0)"
+      ]
+    },
+    "originalImage": "/demo/screw_original.jpg",
+    "croppedImage": "/demo/screw_cropped.jpg",
+    "reconstructedImage": "/demo/screw_reconstructed.jpg",
+    "heatmapImage": "/demo/screw_heatmap.jpg",
+    "processedImage": "/demo/screw_overlay.jpg"
+  }
+]
