@@ -44,8 +44,8 @@ function PassRateAreaChart({ points }) {
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-44 min-w-[300px]">
         <defs>
           <linearGradient id="viTrendGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#0E9F6E" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#0E9F6E" stopOpacity="0.0" />
           </linearGradient>
         </defs>
         {[0, 25, 50, 75, 100].map((tick) => {
@@ -57,7 +57,7 @@ function PassRateAreaChart({ points }) {
                 y1={y}
                 x2={w - padX}
                 y2={y}
-                stroke="#1F2633"
+                stroke="#E6E8EC"
                 strokeDasharray="3 4"
               />
               <text x={2} y={y + 3} fill="#64748B" fontSize="9" fontFamily="monospace">
@@ -71,7 +71,7 @@ function PassRateAreaChart({ points }) {
           <path
             d={linePath}
             fill="none"
-            stroke="#06B6D4"
+            stroke="#0E9F6E"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -79,7 +79,7 @@ function PassRateAreaChart({ points }) {
         )}
         {coords.map((c, i) => (
           <g key={i}>
-            <circle cx={c.x} cy={c.y} r="4" fill="#090B0F" stroke="#22D3EE" strokeWidth="2" />
+            <circle cx={c.x} cy={c.y} r="4" fill="#FFFFFF" stroke="#057A55" strokeWidth="2" />
             <title>{`${c.label}: ${c.val}% cumulative pass rate`}</title>
             <text
               x={c.x}

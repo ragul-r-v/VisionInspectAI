@@ -1,0 +1,6 @@
+# VisionInspect AI UI Rules
+- Stack: Next.js 14 (Pages Router), React 18, Tailwind CSS 3.
+- Do NOT modify `backend/`, `anomaly_detection/`, or `lib/api.js` unless asked.
+- Keep all existing API calls, localStorage keys (`vi_token`, `vi_role`, `vi_username`), and route paths (`/`, `/login`, `/dashboard`, `/inspection`, `/analytics`, `/reports`, `/users`, `/model-metrics`, `/settings`).
+- Preserve the `decision === "Unsupported"` / `isOod` amber warning banner in `InspectionResult.js`.
+- Make every page fully responsive (mobile + desktop).

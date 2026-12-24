@@ -124,7 +124,7 @@ export default function Sidebar({ role, username, onLogout, onNavigate, onClose 
       {/* Brand header */}
       <div className="px-5 h-16 flex items-center justify-between border-b border-borderline">
         <Link href="/dashboard" onClick={onNavigate} className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm text-[#041016] bg-gradient-to-br from-cyan-accent to-emerald-ok shadow-glowCyan">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm text-white bg-ink">
             V
           </div>
           <div className="min-w-0">
@@ -166,8 +166,8 @@ export default function Sidebar({ role, username, onLogout, onNavigate, onClose 
                     onClick={onNavigate}
                     className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                       isActive
-                        ? 'bg-cyan-accent/12 text-cyan-bright border border-cyan-accent/25'
-                        : 'text-subtle border border-transparent hover:text-ink hover:bg-elevated'
+                        ? 'bg-cyan-accent/10 text-cyan-bright'
+                        : 'text-subtle hover:text-ink hover:bg-elevated'
                     }`}
                   >
                     <Icon />
