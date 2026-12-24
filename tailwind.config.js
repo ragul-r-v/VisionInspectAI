@@ -7,60 +7,59 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Industrial Precision Dark palette
-        obsidian: "#090B0F",
-        sidebar: "#0D1117",
-        card: "#11151D",
-        elevated: "#161B26",
-        borderline: "#1F2633",
-        borderhi: "#2B3547",
-        ink: "#F1F5F9",
-        subtle: "#94A3B8",
-        muted: "#64748B",
+        // Stripe-like light canvas. Token names stay so existing pages restyle together.
+        obsidian: "#F6F7F9",
+        sidebar: "#FFFFFF",
+        card: "#FFFFFF",
+        elevated: "#F3F4F6",
+        borderline: "#E6E8EC",
+        borderhi: "#D0D5DD",
+        ink: "#0A2540",
+        subtle: "#425466",
+        muted: "#6B7C93",
         cyan: {
-          accent: "#06B6D4",
-          bright: "#22D3EE",
+          accent: "#0E9F6E",
+          bright: "#057A55",
         },
         emerald: {
-          ok: "#10B981",
-          bright: "#34D399",
+          ok: "#0E9F6E",
+          bright: "#057A55",
         },
         amber: {
-          warn: "#F59E0B",
+          warn: "#B45309",
         },
         coral: {
-          alert: "#EF4444",
-          bright: "#F87171",
+          alert: "#DC2626",
+          bright: "#B91C1C",
         },
-        // Backwards-compatible semantic aliases
-        graphite: "#090B0F",
-        panel: "#11151D",
-        gridline: "#1F2633",
-        signal: "#06B6D4",
-        ok: "#10B981",
-        warn: "#F59E0B",
-        danger: "#EF4444",
+        graphite: "#F6F7F9",
+        panel: "#FFFFFF",
+        gridline: "#E6E8EC",
+        signal: "#0E9F6E",
+        ok: "#0E9F6E",
+        warn: "#B45309",
+        danger: "#DC2626",
       },
       fontFamily: {
-        display: ["'Inter'", "'Space Grotesk'", "system-ui", "sans-serif"],
+        display: ["'Inter'", "system-ui", "sans-serif"],
         body: ["'Inter'", "system-ui", "sans-serif"],
-        mono: ["'JetBrains Mono'", "'IBM Plex Mono'", "monospace"],
+        mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
       },
       boxShadow: {
-        panel: "0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 24px -12px rgba(0,0,0,0.6)",
-        glowCyan: "0 0 24px -6px rgba(6,182,212,0.35)",
-        glowOk: "0 0 20px -6px rgba(16,185,129,0.35)",
+        panel: "0 1px 2px rgba(10,37,64,0.04), 0 12px 32px -16px rgba(10,37,64,0.12)",
+        glowCyan: "0 10px 24px -10px rgba(14,159,110,0.45)",
+        glowOk: "0 8px 20px -8px rgba(14,159,110,0.35)",
       },
       backgroundImage: {
         subtleGrid:
-          "linear-gradient(to right, rgba(31,38,51,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(31,38,51,0.45) 1px, transparent 1px)",
+          "linear-gradient(to right, rgba(10,37,64,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(10,37,64,0.045) 1px, transparent 1px)",
         radialGlow:
-          "radial-gradient(600px circle at 50% -10%, rgba(6,182,212,0.14), transparent 55%)",
+          "radial-gradient(640px circle at 70% -10%, rgba(14,159,110,0.14), transparent 55%)",
         blueprint:
-          "linear-gradient(to right, rgba(31,38,51,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(31,38,51,0.35) 1px, transparent 1px)",
+          "linear-gradient(to right, rgba(10,37,64,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(10,37,64,0.04) 1px, transparent 1px)",
       },
       backgroundSize: {
-        grid: "40px 40px",
+        grid: "48px 48px",
       },
     },
   },

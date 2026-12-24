@@ -100,7 +100,7 @@ export default function UploadPanel({
           >
             {isLoading ? (
               <>
-                <span className="w-4 h-4 border-2 border-[#041016]/30 border-t-[#041016] rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 Running AI Pipeline…
               </>
             ) : (

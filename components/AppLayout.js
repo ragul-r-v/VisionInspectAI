@@ -106,9 +106,9 @@ export default function AppLayout({ children }) {
       )}
 
       {/* Main area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-subtleGrid bg-grid">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Top utility bar */}
-        <header className="sticky top-0 z-30 h-16 bg-obsidian/85 backdrop-blur-md border-b border-borderline px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-borderline px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}

@@ -87,11 +87,11 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center px-4 pb-12">
         <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 vi-card overflow-hidden">
           {/* Left brand panel */}
-          <div className="hidden md:flex md:col-span-5 flex-col justify-between p-8 bg-sidebar border-r border-borderline relative overflow-hidden">
+          <div className="hidden md:flex md:col-span-5 flex-col justify-between p-8 bg-elevated border-r border-borderline relative overflow-hidden">
             <div className="absolute inset-0 bg-radialGlow pointer-events-none" />
             <div className="relative">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm text-[#041016] bg-gradient-to-br from-cyan-accent to-emerald-ok shadow-glowCyan">
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm text-white bg-ink">
                   V
                 </div>
                 <div>
@@ -101,7 +101,7 @@ export default function Login() {
               </div>
 
               <h2 className="text-2xl font-bold tracking-tight mt-8 leading-snug">
-                Precision quality control, unified in one dark console.
+                Precision quality control, in one quiet console.
               </h2>
               <p className="text-sm text-subtle mt-3 leading-relaxed">
                 Upload industrial part images, inspect pixel-level anomaly heatmaps,
@@ -230,7 +230,7 @@ export default function Login() {
               <button type="submit" disabled={loading} className="vi-btn-primary w-full py-2.5">
                 {loading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-[#041016]/30 border-t-[#041016] rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     Signing in…
                   </>
                 ) : (

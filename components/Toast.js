@@ -8,10 +8,10 @@ export default function Toast({ message, level = 'info', onDismiss }) {
 
   const styles =
     level === 'critical'
-      ? 'border-coral-alert/40 text-coral-bright bg-[#1A1014]/95'
+      ? 'border-coral-alert/30 text-coral-bright bg-white'
       : level === 'warn'
-      ? 'border-amber-warn/40 text-amber-warn bg-[#1B160D]/95'
-      : 'border-emerald-ok/40 text-emerald-bright bg-[#0C1814]/95';
+      ? 'border-amber-warn/30 text-amber-warn bg-white'
+      : 'border-emerald-ok/30 text-emerald-bright bg-white';
 
   return (
     <div

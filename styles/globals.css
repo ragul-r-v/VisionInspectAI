@@ -7,31 +7,30 @@
 @layer base {
   html,
   body {
-    background-color: #090B0F;
-    color: #F1F5F9;
+    background-color: #F6F7F9;
+    color: #0A2540;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   * {
-    border-color: #1F2633;
+    border-color: #E6E8EC;
   }
 
-  /* Custom sleek scrollbars */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #090B0F;
+    background: #F6F7F9;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1F2633;
+    background: #D0D5DD;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #2B3547;
+    background: #98A2B3;
   }
 }
 
@@ -43,13 +42,13 @@
     @apply vi-card transition-all duration-200 hover:border-borderhi hover:bg-elevated/80;
   }
   .vi-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-accent text-[#041016] font-semibold text-sm px-4 py-2 transition-all duration-150 hover:bg-cyan-bright active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink text-white font-semibold text-sm px-4 py-2 transition-all duration-150 hover:bg-[#16324F] active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed shadow-panel;
   }
   .vi-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-elevated border border-borderline text-ink font-medium text-sm px-3.5 py-2 transition-all duration-150 hover:border-borderhi hover:bg-borderline/60 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white border border-borderline text-ink font-medium text-sm px-3.5 py-2 transition-all duration-150 hover:border-borderhi hover:bg-elevated active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed;
   }
   .vi-input {
-    @apply w-full rounded-lg bg-obsidian border border-borderline px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent/40 transition-colors;
+    @apply w-full rounded-lg bg-white border border-borderline px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-cyan-accent focus:ring-2 focus:ring-cyan-accent/20 transition-colors;
   }
   .vi-label {
     @apply block text-xs font-medium text-subtle mb-1.5;
